@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="frontend/frontend.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="HallPassport.AppHost/HallPassport.AppHost.csproj" />
+  <Project Path="HallPassport.Server/HallPassport.Server.csproj" />
+</Solution>

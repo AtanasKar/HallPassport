@@ -1,0 +1,21 @@
+# Build outputs
+**/bin/
+**/obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Node / frontend
+node_modules/
+dist/
+dist-ssr/
+
+# Logs and local config
+*.log
+*.local
+
+# OS
+.DS_Store
+Thumbs.db
