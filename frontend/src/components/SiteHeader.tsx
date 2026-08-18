@@ -23,6 +23,9 @@ export function SiteHeader({ onNavigate }: SiteHeaderProps) {
           <a href="#home" onClick={(event) => handleClick('home', event)}>
             Home
           </a>
+          <a href="#map" onClick={(event) => handleClick('map', event)}>
+            Map
+          </a>
           <a href="#halls" onClick={(event) => handleClick('halls', event)}>
             Halls
           </a>

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
+import { BuildingRooms } from './components/BuildingRooms';
+import { CampusMap } from './components/CampusMap';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
+import { buildings, type Building } from './data/buildings';
 import type { Hall } from './types/hall';
 
 function scrollToSection(sectionId: string) {
@@ -12,9 +15,12 @@ function scrollToSection(sectionId: string) {
 
 function App() {
   const [halls, setHalls] = useState<Hall[]>([]);
+  const [selectedBuilding, setSelectedBuilding] = useState<Building | null>(null);
   const [selectedHall, setSelectedHall] = useState<Hall | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const drillDown = selectedBuilding !== null || selectedHall !== null;
 
   useEffect(() => {
     fetch('/api/halls')
@@ -34,44 +40,53 @@ function App() {
       });
   }, []);
 
-  async function openHall(hallId: number) {
+  function openHall(hall: Hall) {
     setError('');
-
-    try {
-      const response = await fetch(`/api/halls/${hallId}`);
-
-      if (!response.ok) {
-        throw new Error('Hall not found');
-      }
-
-      const hall: Hall = await response.json();
-      setSelectedHall(hall);
-      scrollToSection('halls');
-    } catch {
-      setError('Could not load hall details.');
-    }
+    const building = buildings.find((item) => item.name === hall.building);
+    setSelectedBuilding(building ?? selectedBuilding);
+    setSelectedHall(hall);
+    scrollToSection('map');
   }
 
-  function backToHalls() {
+  function openBuilding(building: Building) {
     setSelectedHall(null);
-    scrollToSection('halls');
+    setSelectedBuilding(building);
+    scrollToSection('map');
+  }
+
+  function backToMap() {
+    setSelectedHall(null);
+    setSelectedBuilding(null);
+    scrollToSection('map');
+  }
+
+  function backFromHall() {
+    setSelectedHall(null);
+    scrollToSection('map');
   }
 
   function navigate(sectionId: string) {
-    if (sectionId !== 'halls') {
+    if (sectionId !== 'map') {
+      setSelectedBuilding(null);
       setSelectedHall(null);
+    } else {
+      setSelectedHall(null);
+      setSelectedBuilding(null);
     }
     scrollToSection(sectionId);
   }
 
   const freeCount = halls.filter((h) => h.status === 'Free').length;
   const occupiedCount = halls.filter((h) => h.status === 'Occupied').length;
+  const buildingHalls = selectedBuilding
+    ? halls.filter((hall) => hall.building === selectedBuilding.name)
+    : [];
 
   return (
     <div className="site">
       <SiteHeader onNavigate={navigate} />
 
-      {!selectedHall && (
+      {!drillDown && (
         <>
           <section id="home" className="hero">
             <div className="hero-inner">
@@ -85,9 +100,9 @@ function App() {
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => navigate('halls')}
+                  onClick={() => navigate('map')}
                 >
-                  View all halls
+                  Open campus map
                 </button>
                 <button
                   type="button"
@@ -156,17 +171,16 @@ function App() {
               <h2>How it works</h2>
               <ol className="steps-list">
                 <li>
-                  <strong>Browse the hall list</strong> — all rooms are shown as
-                  cards with their current status.
+                  <strong>Open the campus map</strong> — click a building
+                  (корпус) on the plan.
                 </li>
                 <li>
-                  <strong>Click a hall</strong> — open detailed information
-                  including capacity, floor, and equipment.
+                  <strong>Pick a room</strong> — see the rooms in that building
+                  and their current status.
                 </li>
                 <li>
-                  <strong>Plan your visit</strong> — use the status colors to
-                  decide where to go: green for free, red for occupied, orange
-                  for maintenance.
+                  <strong>Read the details</strong> — capacity, floor, equipment,
+                  and whether the hall is free, occupied, or in maintenance.
                 </li>
               </ol>
               <p className="notice-box">
@@ -179,54 +193,33 @@ function App() {
         </>
       )}
 
-      <section id="halls" className="content-section section-alt">
+      <section id="map" className="content-section section-alt">
         <div className="section-inner">
-          <h2>{selectedHall ? 'Hall details' : 'Available halls'}</h2>
-          {!selectedHall && (
-            <p className="section-lead">
-              Click any hall below to see full details. Status is updated in
-              real time during campus hours.
-            </p>
+          {!selectedBuilding && !selectedHall && (
+            <>
+              <h2>Campus map</h2>
+              <p className="section-lead">
+                Click a building on the plan, or use the list under the image.
+              </p>
+              <CampusMap onSelectBuilding={openBuilding} />
+            </>
           )}
 
-          {loading && <p className="message">Loading halls...</p>}
-          {error && <p className="message error">{error}</p>}
-
-          {!loading && !selectedHall && (
-            <div className="legend">
-              <span className="legend-item">
-                <span className="legend-dot legend-free" /> Free
-              </span>
-              <span className="legend-item">
-                <span className="legend-dot legend-occupied" /> Occupied
-              </span>
-              <span className="legend-item">
-                <span className="legend-dot legend-maintenance" /> Maintenance
-              </span>
-            </div>
-          )}
-
-          {!loading && !selectedHall && (
-            <div className="hall-grid">
-              {halls.map((hall) => (
-                <button
-                  key={hall.id}
-                  type="button"
-                  className={`hall-box status-${hall.status.toLowerCase()}`}
-                  onClick={() => openHall(hall.id)}
-                >
-                  <span className="hall-name">{hall.name}</span>
-                  <span className="hall-building">{hall.building}</span>
-                  <span className="hall-status">{hall.status}</span>
-                </button>
-              ))}
-            </div>
+          {selectedBuilding && !selectedHall && (
+            <BuildingRooms
+              building={selectedBuilding}
+              halls={buildingHalls}
+              onBack={backToMap}
+              onSelectHall={openHall}
+            />
           )}
 
           {selectedHall && (
             <div className="hall-detail">
-              <button type="button" className="back-button" onClick={backToHalls}>
-                Back to all halls
+              <button type="button" className="back-button" onClick={backFromHall}>
+                {selectedBuilding
+                  ? `Back to ${selectedBuilding.name}`
+                  : 'Back to campus map'}
               </button>
 
               <h3>{selectedHall.name}</h3>
@@ -261,11 +254,57 @@ function App() {
               </div>
             </div>
           )}
+
+          {error && <p className="message error">{error}</p>}
         </div>
       </section>
 
-      {!selectedHall && (
-        <section id="contact" className="content-section">
+      {!drillDown && (
+        <section id="halls" className="content-section">
+          <div className="section-inner">
+            <h2>All halls</h2>
+            <p className="section-lead">
+              You can also open a hall directly from this list.
+            </p>
+
+            {loading && <p className="message">Loading halls...</p>}
+
+            {!loading && (
+              <div className="legend">
+                <span className="legend-item">
+                  <span className="legend-dot legend-free" /> Free
+                </span>
+                <span className="legend-item">
+                  <span className="legend-dot legend-occupied" /> Occupied
+                </span>
+                <span className="legend-item">
+                  <span className="legend-dot legend-maintenance" /> Maintenance
+                </span>
+              </div>
+            )}
+
+            {!loading && (
+              <div className="hall-grid">
+                {halls.map((hall) => (
+                  <button
+                    key={hall.id}
+                    type="button"
+                    className={`hall-box status-${hall.status.toLowerCase()}`}
+                    onClick={() => openHall(hall)}
+                  >
+                    <span className="hall-name">{hall.name}</span>
+                    <span className="hall-building">{hall.building}</span>
+                    <span className="hall-status">{hall.status}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {!drillDown && (
+        <section id="contact" className="content-section section-alt">
           <div className="section-inner contact-section">
             <div>
               <h2>Contact &amp; support</h2>

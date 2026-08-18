@@ -16,6 +16,9 @@ dist-ssr/
 *.log
 *.local
 
+# Local notes
+PROGRESS.md
+
 # OS
 .DS_Store
 Thumbs.db

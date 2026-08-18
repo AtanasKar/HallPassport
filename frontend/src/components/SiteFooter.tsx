@@ -14,6 +14,9 @@ export function SiteFooter() {
           <h4>Quick links</h4>
           <ul>
             <li>
+              <a href="#map">Campus map</a>
+            </li>
+            <li>
               <a href="#halls">Browse halls</a>
             </li>
             <li>
@@ -21,9 +24,6 @@ export function SiteFooter() {
             </li>
             <li>
               <a href="#contact">Contact us</a>
-            </li>
-            <li>
-              <a href="#">Campus map (coming soon)</a>
             </li>
           </ul>
         </div>

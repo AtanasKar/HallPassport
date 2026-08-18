@@ -4,67 +4,59 @@ namespace HallPassport.Server.Data;
 
 public static class SampleHalls
 {
-    public static List<Hall> All { get; } =
-    [
-        new Hall(
-            Id: 1,
-            Name: "101",
-            Building: "Building A",
-            Floor: 1,
-            Capacity: 120,
-            Status: "Free",
-            Description: "Large lecture hall with tiered seating and a projector screen.",
-            Equipment: ["Projector", "Microphone", "Whiteboard"]
-        ),
-        new Hall(
-            Id: 2,
-            Name: "204",
-            Building: "Building A",
-            Floor: 2,
-            Capacity: 40,
-            Status: "Occupied",
-            Description: "Seminar room used for smaller classes and group work.",
-            Equipment: ["TV screen", "Whiteboard"]
-        ),
-        new Hall(
-            Id: 3,
-            Name: "Lab 3",
-            Building: "Building B",
-            Floor: 1,
-            Capacity: 24,
-            Status: "Free",
-            Description: "Computer lab with workstations for programming courses.",
-            Equipment: ["24 PCs", "Projector", "Air conditioning"]
-        ),
-        new Hall(
-            Id: 4,
-            Name: "305",
-            Building: "Building B",
-            Floor: 3,
-            Capacity: 80,
-            Status: "Maintenance",
-            Description: "Mid-size hall currently closed for equipment upgrades.",
-            Equipment: ["Projector", "Sound system"]
-        ),
-        new Hall(
-            Id: 5,
-            Name: "Auditorium",
-            Building: "Main Building",
-            Floor: 0,
-            Capacity: 300,
-            Status: "Occupied",
-            Description: "Main auditorium for exams, ceremonies, and large events.",
-            Equipment: ["Stage", "Projector", "Microphone", "Recording equipment"]
-        ),
-        new Hall(
-            Id: 6,
-            Name: "112",
-            Building: "Building A",
-            Floor: 1,
-            Capacity: 30,
-            Status: "Free",
-            Description: "Standard classroom with rows of desks.",
-            Equipment: ["Whiteboard", "Projector"]
-        ),
-    ];
+    public static List<Hall> All { get; } = Build();
+
+    static List<Hall> Build()
+    {
+        var halls = new List<Hall>();
+        var statuses = new[] { "Free", "Occupied", "Free", "Occupied", "Free", "Maintenance" };
+        var id = 1;
+
+        for (var number = 101; number <= 120; number++)
+        {
+            if (number is 112 or 119)
+            {
+                continue;
+            }
+
+            halls.Add(Room(id++, number.ToString(), "1-ви корпус", 1, 6 + (number % 5), statuses[number % statuses.Length]));
+        }
+
+        for (var number = 201; number <= 220; number++)
+        {
+            if (number is 212 or 219)
+            {
+                continue;
+            }
+
+            halls.Add(Room(id++, number.ToString(), "1-ви корпус", 2, 8 + (number % 6), statuses[(number + 1) % statuses.Length]));
+        }
+
+        halls.Add(Room(id++, "Lab 3", "4-ти корпус", 1, 24, "Free"));
+        halls.Add(Room(id++, "305", "4-ти корпус", 1, 80, "Maintenance"));
+        halls.Add(Room(id++, "201", "2-ри корпус", 1, 30, "Free"));
+        halls.Add(Room(id++, "202", "2-ри корпус", 1, 30, "Occupied"));
+
+        return halls;
+    }
+
+    static Hall Room(
+        int id,
+        string name,
+        string building,
+        int floor,
+        int capacity,
+        string status)
+    {
+        return new Hall(
+            Id: id,
+            Name: name,
+            Building: building,
+            Floor: floor,
+            Capacity: capacity,
+            Status: status,
+            Description: $"Room {name} in {building}.",
+            Equipment: ["Whiteboard"]
+        );
+    }
 }
