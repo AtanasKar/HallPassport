@@ -1,8 +1,13 @@
+import { useAuth } from '../context/AuthContext';
+import { translateRole } from '../utils/labels';
+
 type SiteHeaderProps = {
   onNavigate: (sectionId: string) => void;
 };
 
 export function SiteHeader({ onNavigate }: SiteHeaderProps) {
+  const { user, logout } = useAuth();
+
   function handleClick(sectionId: string, event: React.MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
     onNavigate(sectionId);
@@ -16,26 +21,43 @@ export function SiteHeader({ onNavigate }: SiteHeaderProps) {
           className="site-logo"
           onClick={(event) => handleClick('home', event)}
         >
-          Hall Passport
+          Паспорт на залите
         </a>
 
-        <nav className="site-nav" aria-label="Main navigation">
+        <nav className="site-nav" aria-label="Основна навигация">
           <a href="#home" onClick={(event) => handleClick('home', event)}>
-            Home
+            Начало
           </a>
           <a href="#map" onClick={(event) => handleClick('map', event)}>
-            Map
+            Карта
           </a>
           <a href="#halls" onClick={(event) => handleClick('halls', event)}>
-            Halls
+            Зали
           </a>
           <a href="#about" onClick={(event) => handleClick('about', event)}>
-            About
+            За проекта
           </a>
           <a href="#contact" onClick={(event) => handleClick('contact', event)}>
-            Contact
+            Контакт
           </a>
+          {!user && (
+            <a href="#login" onClick={(event) => handleClick('login', event)}>
+              Вход
+            </a>
+          )}
         </nav>
+
+        {user && (
+          <div className="site-auth">
+            <div className="site-auth-info">
+              <span className="auth-user">{user.fullName}</span>
+              <span className="auth-role">{translateRole(user.role)}</span>
+            </div>
+            <button type="button" className="auth-logout" onClick={logout}>
+              Изход
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

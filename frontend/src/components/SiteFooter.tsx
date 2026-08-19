@@ -3,36 +3,36 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="site-footer-inner">
         <div className="footer-block">
-          <h3>Hall Passport</h3>
+          <h3>Паспорт на залите</h3>
           <p>
-            Real-time hall availability for students, staff, and visitors at the
-            university campus.
+            Статус на залите в реално време за студенти, преподаватели и
+            посетители на университетския кампус.
           </p>
         </div>
 
         <div className="footer-block">
-          <h4>Quick links</h4>
+          <h4>Бързи връзки</h4>
           <ul>
             <li>
-              <a href="#map">Campus map</a>
+              <a href="#map">Карта на кампуса</a>
             </li>
             <li>
-              <a href="#halls">Browse halls</a>
+              <a href="#halls">Преглед на залите</a>
             </li>
             <li>
-              <a href="#about">About the project</a>
+              <a href="#about">За проекта</a>
             </li>
             <li>
-              <a href="#contact">Contact us</a>
+              <a href="#contact">Контакт</a>
             </li>
           </ul>
         </div>
 
         <div className="footer-block">
-          <h4>Contact</h4>
+          <h4>Контакт</h4>
           <ul className="footer-contact">
-            <li>Faculty of Computer Science</li>
-            <li>1 Studentska Street, Sofia</li>
+            <li>Факултет по информатика</li>
+            <li>ул. „Студентска“ 1, София</li>
             <li>
               <a href="mailto:hallpassport@university.bg">hallpassport@university.bg</a>
             </li>
@@ -44,8 +44,8 @@ export function SiteFooter() {
       </div>
 
       <div className="site-footer-bottom">
-        <p>&copy; 2026 Hall Passport. All rights reserved.</p>
-        <p className="footer-note">Diploma project — dummy content for demonstration.</p>
+        <p>&copy; 2026 Паспорт на залите. Всички права запазени.</p>
+        <p className="footer-note">Дипломен проект — демонстрационни данни.</p>
       </div>
     </footer>
   );

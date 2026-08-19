@@ -1,12 +1,12 @@
 import type { Building } from '../data/buildings';
-import type { Hall } from '../types/hall';
+import type { HallSummary } from '../types/hall';
 import { FloorScheme } from './FloorScheme';
 
 type BuildingRoomsProps = {
   building: Building;
-  halls: Hall[];
+  halls: HallSummary[];
   onBack: () => void;
-  onSelectHall: (hall: Hall) => void;
+  onSelectHall: (hall: HallSummary) => void;
 };
 
 export function BuildingRooms({
@@ -18,11 +18,11 @@ export function BuildingRooms({
   return (
     <div className="building-rooms">
       <button type="button" className="back-button" onClick={onBack}>
-        Back to campus map
+        Назад към картата на кампуса
       </button>
 
       <h2>{building.name}</h2>
-      <p className="section-lead">Click a room on the floor plan.</p>
+      <p className="section-lead">Кликни върху стая на етажната схема.</p>
 
       <FloorScheme
         key={building.id}

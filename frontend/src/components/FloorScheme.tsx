@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
-import type { Hall } from '../types/hall';
+import type { HallSummary } from '../types/hall';
+import { translateStatus } from '../utils/labels';
 
 type FloorSchemeProps = {
   buildingName: string;
-  halls: Hall[];
-  onSelectHall: (hall: Hall) => void;
+  halls: HallSummary[];
+  onSelectHall: (hall: HallSummary) => void;
 };
 
 type Cell =
-  | { kind: 'room'; col: number; row: number; hall: Hall }
+  | { kind: 'room'; col: number; row: number; hall: HallSummary }
   | { kind: 'service'; col: number; row: number; label: string }
   | { kind: 'corridor'; col: number; row: number; colSpan?: number; rowSpan?: number; label?: string }
   | { kind: 'void'; col: number; row: number };
@@ -38,29 +39,30 @@ function statusClass(status: string) {
   return `status-${status.toLowerCase()}`;
 }
 
-function padRooms(rooms: Hall[], buildingName: string, floor: number): Hall[] {
+function padRooms(rooms: HallSummary[], buildingName: string, floor: number): HallSummary[] {
   const filled = [...rooms];
-  const statuses = ['Free', 'Occupied', 'Free', 'Maintenance'];
+  const statuses = ['Free', 'Occupied', 'Free', 'UnderMaintenance'];
 
   while (filled.length < ROOM_SLOTS.length) {
     const index = filled.length;
-    const name = `${floor}${String(index + 1).padStart(2, '0')}`;
+    const roomNumber = `${floor}${String(index + 1).padStart(2, '0')}`;
     filled.push({
       id: -(floor * 100 + index + 1),
-      name,
+      roomNumber,
+      name: `Зала ${roomNumber}`,
       building: buildingName,
       floor,
-      capacity: 6,
+      maxCapacity: 6,
       status: statuses[index % statuses.length],
-      description: `Room ${name} in ${buildingName}.`,
-      equipment: ['Whiteboard'],
+      roomType: 'Учебна зала',
+      description: `Зала ${roomNumber} в ${buildingName}.`,
     });
   }
 
   return filled.slice(0, ROOM_SLOTS.length);
 }
 
-function buildLayout(rooms: Hall[]): { cols: number; rows: number; cells: Cell[] } {
+function buildLayout(rooms: HallSummary[]): { cols: number; rows: number; cells: Cell[] } {
   const cells: Cell[] = [];
 
   ROOM_SLOTS.forEach(([col, row], index) => {
@@ -68,12 +70,12 @@ function buildLayout(rooms: Hall[]): { cols: number; rows: number; cells: Cell[]
   });
 
   cells.push(
-    { kind: 'service', col: 1, row: 1, label: 'Stairs' },
-    { kind: 'service', col: 10, row: 1, label: 'Stairs' },
-    { kind: 'service', col: 1, row: 2, label: 'Stairs' },
+    { kind: 'service', col: 1, row: 1, label: 'Стълбище' },
+    { kind: 'service', col: 10, row: 1, label: 'Стълбище' },
+    { kind: 'service', col: 1, row: 2, label: 'Стълбище' },
     { kind: 'service', col: 1, row: 3, label: 'WC' },
-    { kind: 'service', col: 10, row: 3, label: 'Lift' },
-    { kind: 'corridor', col: 2, row: 2, colSpan: 9, label: 'Corridor' },
+    { kind: 'service', col: 10, row: 3, label: 'Асансьор' },
+    { kind: 'corridor', col: 2, row: 2, colSpan: 9, label: 'Коридор' },
     { kind: 'corridor', col: 5, row: 3, rowSpan: 2 },
     { kind: 'void', col: 1, row: 4 },
     { kind: 'void', col: 2, row: 4 },
@@ -97,8 +99,8 @@ export function FloorScheme({ buildingName, halls, onSelectHall }: FloorSchemePr
   const roomsOnFloor = padRooms(
     halls
       .filter((hall) => hall.floor === floor)
-      .filter((hall) => hall.name !== `${floor}12` && hall.name !== `${floor}19`)
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })),
+      .filter((hall) => hall.roomNumber !== `${floor}12` && hall.roomNumber !== `${floor}19`)
+      .sort((a, b) => a.roomNumber.localeCompare(b.roomNumber, undefined, { numeric: true })),
     buildingName,
     floor,
   );
@@ -116,7 +118,7 @@ export function FloorScheme({ buildingName, halls, onSelectHall }: FloorSchemePr
               className={`floor-tab${item === floor ? ' is-active' : ''}`}
               onClick={() => setFloor(item)}
             >
-              Floor {item}
+              Етаж {item}
             </button>
           ))}
         </div>
@@ -148,8 +150,9 @@ export function FloorScheme({ buildingName, halls, onSelectHall }: FloorSchemePr
                 className={`floor-cell floor-room ${statusClass(cell.hall.status)}`}
                 style={{ gridColumn: cell.col, gridRow: cell.row }}
                 onClick={() => onSelectHall(cell.hall)}
+                title={translateStatus(cell.hall.status)}
               >
-                {cell.hall.name}
+                {cell.hall.roomNumber}
               </button>
             );
           }
@@ -183,13 +186,13 @@ export function FloorScheme({ buildingName, halls, onSelectHall }: FloorSchemePr
 
       <div className="legend">
         <span className="legend-item">
-          <span className="legend-dot legend-free" /> Free
+          <span className="legend-dot legend-free" /> Свободна
         </span>
         <span className="legend-item">
-          <span className="legend-dot legend-occupied" /> Occupied
+          <span className="legend-dot legend-occupied" /> Заета
         </span>
         <span className="legend-item">
-          <span className="legend-dot legend-maintenance" /> Maintenance
+          <span className="legend-dot legend-maintenance" /> В профилактика
         </span>
       </div>
     </div>

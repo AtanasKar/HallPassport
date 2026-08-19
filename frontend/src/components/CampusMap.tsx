@@ -23,14 +23,14 @@ export function CampusMap({ onSelectBuilding }: CampusMapProps) {
       <div className="campus-map-frame">
         <img
           src={CAMPUS_PLAN_IMAGE}
-          alt="Campus plan with university buildings"
+          alt="План на кампуса с университетските сгради"
         />
         <svg
           className="campus-map-overlay"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           role="img"
-          aria-label="Clickable campus buildings"
+          aria-label="Кликаеми сгради на кампуса"
         >
           {buildings.map((building) => (
             <g
@@ -59,7 +59,7 @@ export function CampusMap({ onSelectBuilding }: CampusMapProps) {
         <p className="campus-map-hint">
           {hoveredBuilding
             ? hoveredBuilding.name
-            : 'Click a numbered building to see its rooms'}
+            : 'Кликни върху номерирана сграда, за да видиш залите'}
         </p>
       </div>
 
