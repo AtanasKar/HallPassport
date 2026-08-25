@@ -509,6 +509,51 @@ namespace HallPassport.Server.Migrations
                     b.ToTable("HallStatusRestrictions");
                 });
 
+            modelBuilder.Entity("HallPassport.Server.Models.HallWeeklyClass", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("ActivityType")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("int");
+
+                    b.Property<TimeSpan>("EndTime")
+                        .HasColumnType("time(6)");
+
+                    b.Property<int>("HallId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsHighlighted")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<TimeSpan>("StartTime")
+                        .HasColumnType("time(6)");
+
+                    b.Property<string>("StudentGroup")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("Teacher")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HallId");
+
+                    b.ToTable("HallWeeklyClasses");
+                });
+
             modelBuilder.Entity("HallPassport.Server.Models.HallWeeklyScheduleSlot", b =>
                 {
                     b.Property<int>("Id")
@@ -654,6 +699,17 @@ namespace HallPassport.Server.Migrations
                     b.Navigation("Hall");
                 });
 
+            modelBuilder.Entity("HallPassport.Server.Models.HallWeeklyClass", b =>
+                {
+                    b.HasOne("HallPassport.Server.Models.Hall", "Hall")
+                        .WithMany("WeeklyClasses")
+                        .HasForeignKey("HallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Hall");
+                });
+
             modelBuilder.Entity("HallPassport.Server.Models.HallWeeklyScheduleSlot", b =>
                 {
                     b.HasOne("HallPassport.Server.Models.Hall", "Hall")
@@ -689,6 +745,8 @@ namespace HallPassport.Server.Migrations
                     b.Navigation("StatusRestrictions");
 
                     b.Navigation("WeeklyAvailability");
+
+                    b.Navigation("WeeklyClasses");
                 });
 
             modelBuilder.Entity("HallPassport.Server.Models.UserGroup", b =>

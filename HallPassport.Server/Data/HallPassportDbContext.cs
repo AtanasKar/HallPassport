@@ -14,6 +14,7 @@ public class HallPassportDbContext : DbContext
     public DbSet<HallScheduleEntry> HallScheduleEntries => Set<HallScheduleEntry>();
     public DbSet<HallStatusRestriction> HallStatusRestrictions => Set<HallStatusRestriction>();
     public DbSet<HallWeeklyScheduleSlot> HallWeeklyScheduleSlots => Set<HallWeeklyScheduleSlot>();
+    public DbSet<HallWeeklyClass> HallWeeklyClasses => Set<HallWeeklyClass>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<UserGroup> UserGroups => Set<UserGroup>();
     public DbSet<HallAccessRight> HallAccessRights => Set<HallAccessRight>();
@@ -59,6 +60,11 @@ public class HallPassportDbContext : DbContext
             entity.HasMany(e => e.WeeklyAvailability)
                   .WithOne(s => s.Hall)
                   .HasForeignKey(s => s.HallId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasMany(e => e.WeeklyClasses)
+                  .WithOne(c => c.Hall)
+                  .HasForeignKey(c => c.HallId)
                   .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasMany(e => e.AccessRights)
@@ -114,6 +120,15 @@ public class HallPassportDbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Note).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<HallWeeklyClass>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Subject).HasMaxLength(200);
+            entity.Property(e => e.ActivityType).HasMaxLength(50);
+            entity.Property(e => e.StudentGroup).HasMaxLength(50);
+            entity.Property(e => e.Teacher).HasMaxLength(200);
         });
 
         modelBuilder.Entity<AppUser>(entity =>

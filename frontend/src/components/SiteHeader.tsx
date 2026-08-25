@@ -37,9 +37,6 @@ export function SiteHeader({ onNavigate }: SiteHeaderProps) {
           <a href="#about" onClick={(event) => handleClick('about', event)}>
             За проекта
           </a>
-          <a href="#contact" onClick={(event) => handleClick('contact', event)}>
-            Контакт
-          </a>
           {!user && (
             <a href="#login" onClick={(event) => handleClick('login', event)}>
               Вход

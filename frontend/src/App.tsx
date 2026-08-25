@@ -4,6 +4,7 @@ import { CampusMap } from './components/CampusMap';
 import { LoginPanel } from './components/LoginPanel';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
+import { WeeklySchedule } from './components/WeeklySchedule';
 import { useAuth } from './context/AuthContext';
 import { buildings, type Building } from './data/buildings';
 import type { HallSummary, HallDetail } from './types/hall';
@@ -46,6 +47,7 @@ function App() {
   const [buildingFilter, setBuildingFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [floorFilter, setFloorFilter] = useState('all');
+  const [pendingSection, setPendingSection] = useState<string | null>(null);
 
   const drillDown = selectedBuilding !== null || selectedHall !== null;
   const userRole = user?.role ?? null;
@@ -70,6 +72,20 @@ function App() {
         setLoading(false);
       });
   }, []);
+
+  useEffect(() => {
+    if (!pendingSection) return;
+
+    // Wait until drill-down sections are closed and the target is in the DOM.
+    if (drillDown && pendingSection !== 'map') return;
+
+    const frame = window.requestAnimationFrame(() => {
+      scrollToSection(pendingSection);
+      setPendingSection(null);
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [pendingSection, drillDown, user]);
 
   async function openHall(hall: HallSummary) {
     setError('');
@@ -105,14 +121,9 @@ function App() {
   }
 
   function navigate(sectionId: string) {
-    if (sectionId !== 'map') {
-      setSelectedBuilding(null);
-      setSelectedHall(null);
-    } else {
-      setSelectedHall(null);
-      setSelectedBuilding(null);
-    }
-    scrollToSection(sectionId);
+    setSelectedBuilding(null);
+    setSelectedHall(null);
+    setPendingSection(sectionId);
   }
 
   const freeCount = halls.filter((h) => h.status === 'Free').length;
@@ -193,7 +204,7 @@ function App() {
           <section id="home" className="hero">
             <div className="hero-inner">
               <p className="hero-tag">Система за статус на университетските зали</p>
-              <h1>Намери свободна зала за секунди</h1>
+              <h1>Разгледай корпусите, провери графика и получавай актуална информация за всяка промяна.</h1>
               <p className="hero-text">
                 Паспорт на залите показва кои аудитории, лаборатории и семинарни
                 зали са свободни, заети или в профилактика в целия кампус.
@@ -246,8 +257,7 @@ function App() {
                 <article className="info-card">
                   <h3>За студенти</h3>
                   <p>
-                    Търсиш тихо място между лекциите? Виж кои зали са свободни и
-                    колко места предлагат, преди да тръгнеш.
+                    Пропуснал си занятие или искаш да посетиш друго, което ти е интересно? Разгледай предстоящите занятия и провери къде и кога ще се проведат.
                   </p>
                 </article>
                 <article className="info-card">
@@ -261,8 +271,7 @@ function App() {
                 <article className="info-card">
                   <h3>За посетители</h3>
                   <p>
-                    Гости на събития в кампуса могат да намерят правилната сграда
-                    и зала с актуална информация за заетостта.
+                    Гости на събития в университета могат да намерят правилната сграда и зала лесно чрез картата на сайта.
                   </p>
                 </article>
               </div>
@@ -387,6 +396,11 @@ function App() {
                 {selectedHall.suitableForExams && <span className="tag">Изпити</span>}
                 {selectedHall.suitableForLabWork && <span className="tag">Лабораторни</span>}
                 {selectedHall.suitableForMeetingsAndEvents && <span className="tag">Събития</span>}
+              </div>
+
+              <div className="equipment weekly-schedule-section">
+                <h4>Седмично разписание</h4>
+                <WeeklySchedule classes={selectedHall.weeklyClasses ?? []} />
               </div>
 
               {selectedHall.furniture && (
@@ -707,55 +721,6 @@ function App() {
               </p>
             </div>
             <LoginPanel />
-          </div>
-        </section>
-      )}
-
-      {!drillDown && (
-        <section id="contact" className="content-section section-alt">
-          <div className="section-inner contact-section">
-            <div>
-              <h2>Контакт и поддръжка</h2>
-              <p className="section-lead">
-                Въпроси за зала, грешен статус или технически проблем? Свържи се с
-                екипа по сградния фонд на кампуса.
-              </p>
-
-              <dl className="contact-list">
-                <div>
-                  <dt>Адрес</dt>
-                  <dd>
-                    Факултет по информатика
-                    <br />
-                    ул. „Студентска“ 1, сграда А
-                    <br />
-                    1700 София, България
-                  </dd>
-                </div>
-                <div>
-                  <dt>Имейл</dt>
-                  <dd>
-                    <a href="mailto:hallpassport@university.bg">
-                      hallpassport@university.bg
-                    </a>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Телефон</dt>
-                  <dd>
-                    <a href="tel:+35921234567">+359 2 123 4567</a>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Работно време</dt>
-                  <dd>
-                    Понеделник – Петък, 08:30 – 17:00
-                    <br />
-                    Събота – неработен ден
-                  </dd>
-                </div>
-              </dl>
-            </div>
           </div>
         </section>
       )}

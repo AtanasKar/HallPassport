@@ -44,6 +44,7 @@ export interface HallDetail extends HallSummary {
 
   schedule: ScheduleEntry[];
   weeklyAvailability: WeeklyAvailabilityEntry[];
+  weeklyClasses: WeeklyClassEntry[];
   accessRights: AccessRightEntry[];
   authorizedUserGroups: AuthorizedUserGroupEntry[];
   statusRestrictions: StatusRestriction[];
@@ -125,6 +126,18 @@ export interface WeeklyAvailabilityEntry {
   endTime: string;
   isAvailable: boolean;
   note?: string;
+}
+
+export interface WeeklyClassEntry {
+  id: number;
+  dayOfWeek: string;
+  startTime: string;
+  endTime: string;
+  subject: string;
+  activityType?: string;
+  studentGroup?: string;
+  teacher?: string;
+  isHighlighted: boolean;
 }
 
 export interface AccessRightEntry {

@@ -11,6 +11,7 @@ public static class SampleHalls
         var hasWeeklyAvailability = db.HallWeeklyScheduleSlots.Any();
         var hasAccessRights = db.HallAccessRights.Any();
         var hasAuthorizedGroups = db.HallAuthorizedUserGroups.Any();
+        var hasWeeklyClasses = db.HallWeeklyClasses.Any();
 
         SeedAuthUsers(db, authService);
 
@@ -42,7 +43,7 @@ public static class SampleHalls
                     "1-ви корпус",
                     1,
                     6 + (number % 5),
-                    statuses[number % statuses.Length],
+                    number == 101 ? HallStatus.Free : statuses[number % statuses.Length],
                     adminUser: adminUser,
                     staffGroup: staffGroup));
             }
@@ -135,7 +136,75 @@ public static class SampleHalls
             }
         }
 
+        if (!hasWeeklyClasses)
+        {
+            SeedWeeklyClasses(db);
+        }
+
+        // Demo hall with the rich weekly timetable should appear as free.
+        var hall101 = db.Halls.FirstOrDefault(h => h.RoomNumber == "101" && h.Building == "1-ви корпус");
+        if (hall101 is not null && hall101.Status != HallStatus.Free)
+        {
+            hall101.Status = HallStatus.Free;
+        }
+
         db.SaveChanges();
+    }
+
+    static void SeedWeeklyClasses(HallPassportDbContext db)
+    {
+        var halls = db.Halls.OrderBy(h => h.Id).Take(6).ToList();
+        if (halls.Count == 0)
+            return;
+
+        // Sample schedule inspired by the university weekly grid (for demonstration).
+        var samples = new List<(int hallIndex, DayOfWeek day, int startH, int startM, int endH, int endM, string subject, string? activity, string? group, bool highlight)>
+        {
+            (0, DayOfWeek.Monday, 11, 30, 13, 15, "Матем. I", "с.у.", null, false),
+            (0, DayOfWeek.Monday, 13, 45, 15, 30, "Физик.", "л.", null, false),
+            (0, DayOfWeek.Monday, 15, 45, 17, 30, "Физик.", "л.у.", "6а", false),
+            (0, DayOfWeek.Monday, 15, 45, 17, 30, "Физик.", "л.у.", "6б", false),
+            (0, DayOfWeek.Monday, 17, 45, 19, 30, "Физик.", "с.у.", null, false),
+
+            (0, DayOfWeek.Tuesday, 7, 30, 10, 15, "Химия", "л.", null, false),
+            (0, DayOfWeek.Tuesday, 10, 30, 13, 15, "Матем. I", "л.", null, false),
+            (0, DayOfWeek.Tuesday, 13, 45, 16, 30, "Химия", "л.у.", "6а", false),
+            (0, DayOfWeek.Tuesday, 13, 45, 16, 30, "Химия", "л.у.", "6б", false),
+
+            (0, DayOfWeek.Wednesday, 9, 30, 13, 15, "ИГ", "л.у.", null, false),
+            (0, DayOfWeek.Wednesday, 13, 45, 17, 30, "ЧЕ", "с.у.", null, true),
+
+            (0, DayOfWeek.Friday, 7, 30, 9, 15, "ИГ", "л.", null, false),
+
+            (1, DayOfWeek.Monday, 8, 30, 10, 15, "Прогр.", "л.", null, false),
+            (1, DayOfWeek.Monday, 10, 30, 12, 15, "Прогр.", "у.", "6а", false),
+            (1, DayOfWeek.Monday, 10, 30, 12, 15, "Прогр.", "у.", "6б", false),
+            (1, DayOfWeek.Wednesday, 13, 45, 15, 30, "ООП", "л.", null, false),
+            (1, DayOfWeek.Thursday, 11, 30, 13, 15, "Бази данни", "с.у.", null, true),
+
+            (2, DayOfWeek.Tuesday, 8, 30, 11, 15, "Английски", "с.у.", null, false),
+            (2, DayOfWeek.Thursday, 14, 45, 16, 30, "История", "л.", null, false),
+            (2, DayOfWeek.Friday, 10, 30, 12, 15, "Спорт", "у.", null, true),
+        };
+
+        foreach (var sample in samples)
+        {
+            if (sample.hallIndex >= halls.Count)
+                continue;
+
+            var hall = halls[sample.hallIndex];
+            db.HallWeeklyClasses.Add(new HallWeeklyClass
+            {
+                HallId = hall.Id,
+                DayOfWeek = sample.day,
+                StartTime = new TimeSpan(sample.startH, sample.startM, 0),
+                EndTime = new TimeSpan(sample.endH, sample.endM, 0),
+                Subject = sample.subject,
+                ActivityType = sample.activity,
+                StudentGroup = sample.group,
+                IsHighlighted = sample.highlight,
+            });
+        }
     }
 
     static void SeedAuthUsers(HallPassportDbContext db, AuthService authService)

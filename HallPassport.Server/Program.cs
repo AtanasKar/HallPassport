@@ -120,6 +120,7 @@ api.MapGet("/halls/{id:int}", async (int id, HallPassportDbContext db) =>
         .Include(h => h.Schedule)
         .Include(h => h.StatusRestrictions)
         .Include(h => h.WeeklyAvailability)
+        .Include(h => h.WeeklyClasses)
         .Include(h => h.AccessRights)
         .Include(h => h.AuthorizedUserGroups)
         .Include(h => h.History)
@@ -216,6 +217,19 @@ api.MapGet("/halls/{id:int}", async (int id, HallPassportDbContext db) =>
             s.EndTime,
             s.IsAvailable,
             s.Note,
+        }),
+
+        WeeklyClasses = hall.WeeklyClasses.Select(c => new
+        {
+            c.Id,
+            DayOfWeek = c.DayOfWeek.ToString(),
+            c.StartTime,
+            c.EndTime,
+            c.Subject,
+            c.ActivityType,
+            c.StudentGroup,
+            c.Teacher,
+            c.IsHighlighted,
         }),
 
         AccessRights = hall.AccessRights.Select(r => new

@@ -190,11 +190,11 @@ a:hover {
 }
 
 .stat-free .stat-value {
-  color: #8fd99a;
+  color: #2fd65a;
 }
 
 .stat-occupied .stat-value {
-  color: #f5a5a5;
+  color: #ff4d4d;
 }
 
 /* Buttons */
@@ -240,6 +240,7 @@ a:hover {
 
 .content-section {
   padding: 3rem 1.5rem;
+  background: #d8e0ea;
 }
 
 .section-alt {
@@ -567,9 +568,9 @@ a:hover {
 
 .hall-detail {
   padding: 1.5rem;
-  border: 1px solid #dde3ea;
+  border: 1px solid #c5d0dc;
   border-radius: 10px;
-  background: #f8fafc;
+  background: #d8e0ea;
 }
 
 .hall-detail h3 {
@@ -580,45 +581,117 @@ a:hover {
 .back-button {
   margin-bottom: 1rem;
   padding: 0.4rem 0.75rem;
-  border: 1px solid #ccc;
+  border: 1px solid #0f2d52;
   border-radius: 6px;
-  background: #fff;
+  background: #0f2d52;
+  color: #fff;
   cursor: pointer;
   font: inherit;
 }
 
 .back-button:hover {
-  background: #f0f0f0;
+  background: #1a3f6b;
+  border-color: #1a3f6b;
 }
 
 .detail-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   margin: 0 0 1.25rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  border: 1px solid transparent;
+}
+
+.detail-status::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.detail-status.status-free {
+  color: #1b5e20;
+  background: #c8e6c9;
+  border-color: #81c784;
+}
+
+.detail-status.status-occupied {
+  color: #b71c1c;
+  background: #ffcdd2;
+  border-color: #e57373;
+}
+
+.detail-status.status-maintenance,
+.detail-status.status-undermaintenance {
+  color: #e65100;
+  background: #ffe0b2;
+  border-color: #ffb74d;
 }
 
 .detail-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 1rem;
   margin: 0 0 1.25rem;
 }
 
 .detail-list div {
   margin: 0;
+  display: grid;
+  grid-template-columns: minmax(10.5rem, 46%) auto minmax(0, 1fr);
+  gap: 0.45rem 0.7rem;
+  align-items: center;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #b8c4d4;
+  border-radius: 8px;
+  background: #eef2f7;
+}
+
+.detail-list div::after {
+  content: '—';
+  grid-column: 2;
+  grid-row: 1;
+  color: #64748b;
+  font-weight: 500;
+  line-height: 1;
 }
 
 .detail-list dt {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #777;
+  margin: 0;
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 0.98rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #1a2332;
 }
 
 .detail-list dd {
-  margin: 0.15rem 0 0;
+  margin: 0;
+  grid-column: 3;
+  grid-row: 1;
+  font-size: 0.9rem;
   font-weight: 500;
+  color: #334155;
+  text-align: left;
+}
+
+@media (max-width: 640px) {
+  .detail-list {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-list div {
+    grid-template-columns: 1fr auto minmax(0, 1fr);
+  }
 }
 
 .detail-description {
@@ -638,6 +711,110 @@ a:hover {
 
 .equipment li {
   margin-bottom: 0.25rem;
+}
+
+/* Weekly schedule grid */
+
+.weekly-schedule-section {
+  margin: 1.25rem 0;
+}
+
+.weekly-schedule-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #1a2332;
+  background: #fff;
+}
+
+.weekly-schedule {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.72rem;
+  color: #1a2332;
+}
+
+.weekly-schedule th,
+.weekly-schedule td {
+  border: 1px solid #1a2332;
+  padding: 0.2rem;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.weekly-schedule thead th {
+  width: 4.4rem;
+  min-width: 4.4rem;
+  height: 2.6rem;
+  font-weight: 700;
+  background: #f3f5f8;
+  line-height: 1.15;
+}
+
+.weekly-schedule thead th span {
+  display: block;
+}
+
+.weekly-corner {
+  position: relative;
+  width: 4.2rem !important;
+  min-width: 4.2rem !important;
+  background:
+    linear-gradient(
+      to top right,
+      #f3f5f8 0%,
+      #f3f5f8 calc(50% - 1px),
+      #1a2332 50%,
+      #f3f5f8 calc(50% + 1px),
+      #f3f5f8 100%
+    ) !important;
+}
+
+.weekly-corner-hour,
+.weekly-corner-group {
+  position: absolute;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.weekly-corner-hour {
+  top: 0.2rem;
+  right: 0.3rem;
+}
+
+.weekly-corner-group {
+  left: 0.3rem;
+  bottom: 0.2rem;
+}
+
+.weekly-day {
+  width: 2rem;
+  min-width: 2rem;
+  font-weight: 700;
+  background: #f8fafc;
+}
+
+.weekly-group {
+  width: 2.2rem;
+  min-width: 2.2rem;
+  font-weight: 600;
+  background: #f8fafc;
+}
+
+.weekly-class {
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0.35rem 0.25rem;
+  background: #fff;
+}
+
+.weekly-class.is-shared {
+  font-size: 0.78rem;
+}
+
+.weekly-class.is-highlighted {
+  background: #d7dbe2;
 }
 
 /* Campus map */
@@ -833,19 +1010,19 @@ a:hover {
 }
 
 .floor-room.status-free {
-  background: #e8f5e9;
+  background: #c8e6c9;
   color: #1b5e20;
 }
 
 .floor-room.status-occupied {
-  background: #fff3e0;
-  color: #e65100;
+  background: #ffcdd2;
+  color: #b71c1c;
 }
 
 .floor-room.status-maintenance,
 .floor-room.status-undermaintenance {
-  background: #eceff1;
-  color: #546e7a;
+  background: #ffe0b2;
+  color: #e65100;
 }
 
 .building-rooms h2 {
@@ -854,62 +1031,7 @@ a:hover {
   color: #0f2d52;
 }
 
-/* Contact */
-
-.contact-section {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 2rem;
-  align-items: start;
-}
-
-.contact-list {
-  display: grid;
-  gap: 1.25rem;
-  margin: 0;
-}
-
-.contact-list dt {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #64748b;
-  margin-bottom: 0.25rem;
-}
-
-.contact-list dd {
-  margin: 0;
-  color: #334155;
-}
-
-.contact-card {
-  padding: 1.5rem;
-  border-radius: 10px;
-  background: #0f2d52;
-  color: #dce8f5;
-}
-
-.contact-card h3 {
-  margin: 0 0 0.75rem;
-  color: #fff;
-}
-
-.contact-card p {
-  margin: 0 0 1rem;
-  font-size: 0.95rem;
-}
-
-.contact-card-note {
-  padding: 0.75rem;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  font-style: italic;
-  font-size: 0.9rem !important;
-}
-
-.contact-card .btn-primary {
-  margin-top: 0.5rem;
-}
+/* Login */
 
 .login-section {
   display: grid;
@@ -924,7 +1046,7 @@ a:hover {
   padding: 1.25rem;
   border: 1px solid #dde3ea;
   border-radius: 10px;
-  background: #f8fafc;
+  background: #d8e0ea;
 }
 
 .login-form {
@@ -1008,9 +1130,24 @@ a:hover {
   max-width: 1100px;
   margin: 0 auto;
   padding: 2.5rem 1.5rem 2rem;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 2rem;
+}
+
+.footer-block {
+  max-width: 360px;
+}
+
+.footer-block-contacts {
+  margin-left: auto;
+  text-align: right;
+}
+
+.footer-block-contacts .footer-contact {
+  display: inline-block;
+  text-align: left;
 }
 
 .footer-block h3,
@@ -1077,10 +1214,6 @@ a:hover {
 
   .hero {
     padding-top: 2rem;
-  }
-
-  .contact-section {
-    grid-template-columns: 1fr;
   }
 
   .login-section {

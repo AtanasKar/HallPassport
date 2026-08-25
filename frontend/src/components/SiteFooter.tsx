@@ -10,26 +10,8 @@ export function SiteFooter() {
           </p>
         </div>
 
-        <div className="footer-block">
-          <h4>Бързи връзки</h4>
-          <ul>
-            <li>
-              <a href="#map">Карта на кампуса</a>
-            </li>
-            <li>
-              <a href="#halls">Преглед на залите</a>
-            </li>
-            <li>
-              <a href="#about">За проекта</a>
-            </li>
-            <li>
-              <a href="#contact">Контакт</a>
-            </li>
-          </ul>
-        </div>
-
-        <div className="footer-block">
-          <h4>Контакт</h4>
+        <div className="footer-block footer-block-contacts">
+          <h4>Контакти</h4>
           <ul className="footer-contact">
             <li>Факултет по информатика</li>
             <li>ул. „Студентска“ 1, София</li>

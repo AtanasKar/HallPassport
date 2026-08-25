@@ -67,6 +67,7 @@ public class Hall
     public List<HallScheduleEntry> Schedule { get; set; } = [];
     public List<HallStatusRestriction> StatusRestrictions { get; set; } = [];
     public List<HallWeeklyScheduleSlot> WeeklyAvailability { get; set; } = [];
+    public List<HallWeeklyClass> WeeklyClasses { get; set; } = [];
     public List<HallAccessRight> AccessRights { get; set; } = [];
     public List<HallAuthorizedUserGroup> AuthorizedUserGroups { get; set; } = [];
     public List<HallHistoryEntry> History { get; set; } = [];
