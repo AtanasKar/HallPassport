@@ -55,7 +55,7 @@ export function LoginPanel() {
           />
         </label>
         {error && <p className="message error">{error}</p>}
-        <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
+        <button type="submit" className="btn btn-blue btn-block" disabled={submitting}>
           {submitting ? 'Влизане...' : 'Вход'}
         </button>
       </form>

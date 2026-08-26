@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AddClassForm } from './components/AddClassForm';
 import { BuildingRooms } from './components/BuildingRooms';
 import { CampusMap } from './components/CampusMap';
 import { LoginPanel } from './components/LoginPanel';
+import { RestrictHallForm } from './components/RestrictHallForm';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
 import { WeeklySchedule } from './components/WeeklySchedule';
 import { useAuth } from './context/AuthContext';
 import { buildings, type Building } from './data/buildings';
-import type { HallSummary, HallDetail } from './types/hall';
+import type { HallSummary, HallDetail, WeeklyClassEntry, StatusRestriction } from './types/hall';
 import {
   translateAccessMode,
   translateDay,
@@ -17,6 +19,9 @@ import {
   yesNo,
 } from './utils/labels';
 import {
+  canAddClass,
+  canRemoveAnyClass,
+  canRestrictHall,
   canViewAccessRights,
   canViewAdminInfo,
   canViewSchedule,
@@ -37,7 +42,7 @@ function formatDateTime(value?: string) {
 }
 
 function App() {
-  const { user } = useAuth();
+  const { user, authFetch } = useAuth();
   const [halls, setHalls] = useState<HallSummary[]>([]);
   const [selectedBuilding, setSelectedBuilding] = useState<Building | null>(null);
   const [selectedHall, setSelectedHall] = useState<HallDetail | null>(null);
@@ -54,6 +59,9 @@ function App() {
   const showSchedule = canViewSchedule(userRole);
   const showAccessRights = canViewAccessRights(userRole);
   const showAdminInfo = canViewAdminInfo(userRole);
+  const showAddClass = canAddClass(userRole);
+  const showRestrictHall = canRestrictHall(userRole);
+  const allowRemoveAnyClass = canRemoveAnyClass(userRole);
 
   useEffect(() => {
     fetch('/api/halls')
@@ -400,8 +408,117 @@ function App() {
 
               <div className="equipment weekly-schedule-section">
                 <h4>Седмично разписание</h4>
-                <WeeklySchedule classes={selectedHall.weeklyClasses ?? []} />
+                <WeeklySchedule
+                  classes={selectedHall.weeklyClasses ?? []}
+                  restrictions={selectedHall.statusRestrictions ?? []}
+                  currentUserId={user?.id}
+                  canRemoveAny={allowRemoveAnyClass}
+                  onRemoveClass={
+                    showAddClass
+                      ? async (classId) => {
+                          const response = await authFetch(
+                            `/api/halls/${selectedHall.id}/weekly-classes/${classId}`,
+                            { method: 'DELETE' },
+                          );
+                          if (response.status === 403) {
+                            return 'Можеш да махаш само занятия, които ти си добавил.';
+                          }
+                          if (!response.ok) {
+                            return 'Неуспешно премахване на занятието.';
+                          }
+                          setSelectedHall({
+                            ...selectedHall,
+                            weeklyClasses: (selectedHall.weeklyClasses ?? []).filter(
+                              (item) => item.id !== classId,
+                            ),
+                          });
+                          return null;
+                        }
+                      : undefined
+                  }
+                />
               </div>
+
+              {showAddClass && (
+                <AddClassForm
+                  hallId={selectedHall.id}
+                  onAdded={(entry: WeeklyClassEntry) => {
+                    setSelectedHall({
+                      ...selectedHall,
+                      weeklyClasses: [...(selectedHall.weeklyClasses ?? []), entry],
+                    });
+                  }}
+                />
+              )}
+
+              {showRestrictHall && (
+                <RestrictHallForm
+                  hallId={selectedHall.id}
+                  onCreated={(restriction: StatusRestriction, hallStatus: string) => {
+                    setSelectedHall({
+                      ...selectedHall,
+                      status: hallStatus,
+                      statusRestrictions: [...(selectedHall.statusRestrictions ?? []), restriction],
+                    });
+                    setHalls((prev) =>
+                      prev.map((hall) =>
+                        hall.id === selectedHall.id ? { ...hall, status: hallStatus } : hall,
+                      ),
+                    );
+                  }}
+                />
+              )}
+
+              {(showRestrictHall || showAdminInfo) && (selectedHall.statusRestrictions?.length ?? 0) > 0 && (
+                <div className="equipment">
+                  <h4>Ограничения / забрани</h4>
+                  <ul className="restriction-list">
+                    {selectedHall.statusRestrictions.map((restriction) => (
+                      <li key={restriction.id}>
+                        <div>
+                          <strong>{translateStatus(restriction.status)}</strong>
+                          {': '}
+                          {formatDateTime(restriction.startDate)} - {formatDateTime(restriction.endDate)}
+                          {restriction.reason ? ` | ${restriction.reason}` : ''}
+                          {restriction.note ? ` | ${restriction.note}` : ''}
+                        </div>
+                        {showRestrictHall && (
+                          <button
+                            type="button"
+                            className="restriction-remove"
+                            onClick={async () => {
+                              const response = await authFetch(
+                                `/api/halls/${selectedHall.id}/restrictions/${restriction.id}`,
+                                { method: 'DELETE' },
+                              );
+                              if (!response.ok) {
+                                setError('Неуспешно премахване на забраната.');
+                                return;
+                              }
+                              const data = (await response.json()) as { hallStatus?: string };
+                              const nextStatus = data.hallStatus ?? selectedHall.status;
+                              setSelectedHall({
+                                ...selectedHall,
+                                status: nextStatus,
+                                statusRestrictions: selectedHall.statusRestrictions.filter(
+                                  (item) => item.id !== restriction.id,
+                                ),
+                              });
+                              setHalls((prev) =>
+                                prev.map((hall) =>
+                                  hall.id === selectedHall.id ? { ...hall, status: nextStatus } : hall,
+                                ),
+                              );
+                            }}
+                          >
+                            Премахни
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {selectedHall.furniture && (
                 <div className="equipment">
@@ -488,7 +605,7 @@ function App() {
                 </div>
               )}
 
-              {showAdminInfo && selectedHall.statusRestrictions.length > 0 && (
+              {showAdminInfo && selectedHall.statusRestrictions.length > 0 && !showRestrictHall && (
                 <div className="equipment">
                   <h4>Ограничения на статуса</h4>
                   <ul>

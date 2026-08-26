@@ -230,6 +230,7 @@ api.MapGet("/halls/{id:int}", async (int id, HallPassportDbContext db) =>
             c.StudentGroup,
             c.Teacher,
             c.IsHighlighted,
+            c.CreatedByUserId,
         }),
 
         AccessRights = hall.AccessRights.Select(r => new
@@ -289,9 +290,250 @@ api.MapGet("/halls/{id:int}", async (int id, HallPassportDbContext db) =>
     });
 });
 
+api.MapPost("/halls/{id:int}/weekly-classes", async (
+    int id,
+    AddWeeklyClassRequest request,
+    HallPassportDbContext db,
+    ClaimsPrincipal principal) =>
+{
+    var hall = await db.Halls.FirstOrDefaultAsync(h => h.Id == id);
+    if (hall is null)
+        return Results.NotFound(new { message = "Залата не е намерена." });
+
+    if (string.IsNullOrWhiteSpace(request.Subject))
+        return Results.BadRequest(new { message = "Моля, въведи име на занятието." });
+
+    if (!Enum.TryParse<DayOfWeek>(request.DayOfWeek, ignoreCase: true, out var dayOfWeek)
+        || dayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+    {
+        return Results.BadRequest(new { message = "Избери валиден учебен ден (пн–пт)." });
+    }
+
+    if (!TimeSpan.TryParse(request.StartTime, out var startTime)
+        || !TimeSpan.TryParse(request.EndTime, out var endTime)
+        || endTime <= startTime)
+    {
+        return Results.BadRequest(new { message = "Невалиден часови диапазон." });
+    }
+
+    var group = string.IsNullOrWhiteSpace(request.StudentGroup) ? null : request.StudentGroup.Trim();
+    if (group is not null && group is not ("6а" or "6б"))
+        return Results.BadRequest(new { message = "Групата трябва да е 6а, 6б или и двете." });
+
+    var overlap = await db.HallWeeklyClasses.AnyAsync(c =>
+        c.HallId == id
+        && c.DayOfWeek == dayOfWeek
+        && c.StartTime < endTime
+        && c.EndTime > startTime
+        && (group == null || c.StudentGroup == null || c.StudentGroup == group));
+
+    if (overlap)
+        return Results.Conflict(new { message = "В този интервал вече има занятие за залата." });
+
+    var teacherName = principal.FindFirstValue(ClaimTypes.GivenName)
+        ?? principal.FindFirstValue(ClaimTypes.Name)
+        ?? "Преподавател";
+
+    var userIdClaim = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (!int.TryParse(userIdClaim, out var userId))
+        return Results.Unauthorized();
+
+    var entry = new HallWeeklyClass
+    {
+        HallId = id,
+        DayOfWeek = dayOfWeek,
+        StartTime = startTime,
+        EndTime = endTime,
+        Subject = request.Subject.Trim(),
+        ActivityType = string.IsNullOrWhiteSpace(request.ActivityType) ? null : request.ActivityType.Trim(),
+        StudentGroup = group,
+        Teacher = teacherName,
+        IsHighlighted = true,
+        CreatedByUserId = userId,
+    };
+
+    db.HallWeeklyClasses.Add(entry);
+    await db.SaveChangesAsync();
+
+    return Results.Created($"/api/halls/{id}/weekly-classes/{entry.Id}", new
+    {
+        entry.Id,
+        DayOfWeek = entry.DayOfWeek.ToString(),
+        entry.StartTime,
+        entry.EndTime,
+        entry.Subject,
+        entry.ActivityType,
+        entry.StudentGroup,
+        entry.Teacher,
+        entry.IsHighlighted,
+        entry.CreatedByUserId,
+    });
+}).RequireAuthorization(policy =>
+    policy.RequireRole(nameof(UserRole.Teacher), nameof(UserRole.Administrator)));
+
+api.MapDelete("/halls/{hallId:int}/weekly-classes/{classId:int}", async (
+    int hallId,
+    int classId,
+    HallPassportDbContext db,
+    ClaimsPrincipal principal) =>
+{
+    var userIdClaim = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (!int.TryParse(userIdClaim, out var userId))
+        return Results.Unauthorized();
+
+    var entry = await db.HallWeeklyClasses.FirstOrDefaultAsync(c => c.Id == classId && c.HallId == hallId);
+    if (entry is null)
+        return Results.NotFound(new { message = "Занятието не е намерено." });
+
+    var isAdmin = principal.IsInRole(nameof(UserRole.Administrator));
+    if (!isAdmin && (entry.CreatedByUserId is null || entry.CreatedByUserId != userId))
+        return Results.Forbid();
+
+    db.HallWeeklyClasses.Remove(entry);
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+}).RequireAuthorization(policy =>
+    policy.RequireRole(nameof(UserRole.Teacher), nameof(UserRole.Administrator)));
+
+api.MapPost("/halls/{id:int}/restrictions", async (
+    int id,
+    AddRestrictionRequest request,
+    HallPassportDbContext db,
+    ClaimsPrincipal principal) =>
+{
+    var hall = await db.Halls
+        .Include(h => h.StatusRestrictions)
+        .FirstOrDefaultAsync(h => h.Id == id);
+    if (hall is null)
+        return Results.NotFound(new { message = "Залата не е намерена." });
+
+    if (string.IsNullOrWhiteSpace(request.Reason))
+        return Results.BadRequest(new { message = "Моля, въведи причина за забраната." });
+
+    var mode = (request.Mode ?? "").Trim().ToLowerInvariant();
+    DateTime startDate;
+    DateTime endDate;
+
+    if (mode == "fullday")
+    {
+        if (!DateOnly.TryParse(request.StartDate, out var startDay))
+            return Results.BadRequest(new { message = "Невалидна начална дата." });
+
+        var endDay = DateOnly.TryParse(request.EndDate, out var parsedEnd) ? parsedEnd : startDay;
+        if (endDay < startDay)
+            return Results.BadRequest(new { message = "Крайната дата трябва да е след началната." });
+
+        startDate = startDay.ToDateTime(TimeOnly.MinValue);
+        endDate = endDay.ToDateTime(new TimeOnly(23, 59, 59));
+    }
+    else if (mode == "timerange")
+    {
+        if (!DateOnly.TryParse(request.StartDate, out var day))
+            return Results.BadRequest(new { message = "Невалидна дата." });
+
+        if (!TimeSpan.TryParse(request.StartTime, out var startTime)
+            || !TimeSpan.TryParse(request.EndTime, out var endTime)
+            || endTime <= startTime)
+        {
+            return Results.BadRequest(new { message = "Невалиден часови диапазон." });
+        }
+
+        startDate = day.ToDateTime(TimeOnly.FromTimeSpan(startTime));
+        endDate = day.ToDateTime(TimeOnly.FromTimeSpan(endTime));
+    }
+    else
+    {
+        return Results.BadRequest(new { message = "Избери режим: цели дни или часов диапазон." });
+    }
+
+    var createdBy = principal.FindFirstValue(ClaimTypes.GivenName)
+        ?? principal.FindFirstValue(ClaimTypes.Name)
+        ?? "Управител";
+
+    var restriction = new HallStatusRestriction
+    {
+        HallId = id,
+        Status = HallStatus.TemporarilyUnavailable,
+        Reason = request.Reason.Trim(),
+        StartDate = startDate,
+        EndDate = endDate,
+        ExpectedRestoration = endDate,
+        Note = mode == "fullday" ? "Забрана за цели дни" : "Забрана за часов диапазон",
+        CreatedBy = createdBy,
+        CreatedAt = DateTime.UtcNow,
+    };
+
+    db.HallStatusRestrictions.Add(restriction);
+    hall.StatusRestrictions.Add(restriction);
+    HallStatusHelper.RefreshOperationalStatus(hall, hall.StatusRestrictions);
+    hall.UpdatedAt = DateTime.UtcNow;
+    hall.LastModifiedBy = createdBy;
+    await db.SaveChangesAsync();
+
+    return Results.Created($"/api/halls/{id}/restrictions/{restriction.Id}", new
+    {
+        restriction.Id,
+        Status = restriction.Status.ToString(),
+        restriction.Reason,
+        restriction.StartDate,
+        restriction.EndDate,
+        restriction.ExpectedRestoration,
+        restriction.Note,
+        restriction.CreatedBy,
+        restriction.CreatedAt,
+        HallStatus = hall.Status.ToString(),
+    });
+}).RequireAuthorization(policy =>
+    policy.RequireRole(nameof(UserRole.BuildingManager), nameof(UserRole.Administrator)));
+
+api.MapDelete("/halls/{hallId:int}/restrictions/{restrictionId:int}", async (
+    int hallId,
+    int restrictionId,
+    HallPassportDbContext db,
+    ClaimsPrincipal principal) =>
+{
+    var hall = await db.Halls
+        .Include(h => h.StatusRestrictions)
+        .FirstOrDefaultAsync(h => h.Id == hallId);
+    if (hall is null)
+        return Results.NotFound(new { message = "Залата не е намерена." });
+
+    var restriction = hall.StatusRestrictions.FirstOrDefault(r => r.Id == restrictionId);
+    if (restriction is null)
+        return Results.NotFound(new { message = "Ограничението не е намерено." });
+
+    db.HallStatusRestrictions.Remove(restriction);
+    hall.StatusRestrictions.Remove(restriction);
+    HallStatusHelper.RefreshOperationalStatus(hall, hall.StatusRestrictions);
+    hall.UpdatedAt = DateTime.UtcNow;
+    hall.LastModifiedBy = principal.FindFirstValue(ClaimTypes.GivenName)
+        ?? principal.FindFirstValue(ClaimTypes.Name)
+        ?? "Управител";
+    await db.SaveChangesAsync();
+
+    return Results.Ok(new { hallStatus = hall.Status.ToString() });
+}).RequireAuthorization(policy =>
+    policy.RequireRole(nameof(UserRole.BuildingManager), nameof(UserRole.Administrator)));
+
 app.MapDefaultEndpoints();
 app.UseFileServer();
 
 app.Run();
 
 record LoginRequest(string Username, string Password);
+
+record AddWeeklyClassRequest(
+    string DayOfWeek,
+    string StartTime,
+    string EndTime,
+    string Subject,
+    string? ActivityType,
+    string? StudentGroup);
+
+record AddRestrictionRequest(
+    string Mode,
+    string StartDate,
+    string? EndDate,
+    string? StartTime,
+    string? EndTime,
+    string Reason);

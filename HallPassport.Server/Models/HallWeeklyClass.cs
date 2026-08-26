@@ -18,5 +18,9 @@ public class HallWeeklyClass
     public string? Teacher { get; set; }
     public bool IsHighlighted { get; set; }
 
+    /// <summary>Set when a teacher adds the class; only that user can delete it.</summary>
+    public int? CreatedByUserId { get; set; }
+
     public Hall Hall { get; set; } = null!;
+    public AppUser? CreatedByUser { get; set; }
 }

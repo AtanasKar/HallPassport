@@ -129,6 +129,11 @@ public class HallPassportDbContext : DbContext
             entity.Property(e => e.ActivityType).HasMaxLength(50);
             entity.Property(e => e.StudentGroup).HasMaxLength(50);
             entity.Property(e => e.Teacher).HasMaxLength(200);
+
+            entity.HasOne(e => e.CreatedByUser)
+                  .WithMany()
+                  .HasForeignKey(e => e.CreatedByUserId)
+                  .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<AppUser>(entity =>

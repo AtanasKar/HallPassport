@@ -519,6 +519,9 @@ namespace HallPassport.Server.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)");
 
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("int");
+
                     b.Property<int>("DayOfWeek")
                         .HasColumnType("int");
 
@@ -548,6 +551,8 @@ namespace HallPassport.Server.Migrations
                         .HasColumnType("varchar(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("HallId");
 
@@ -701,11 +706,18 @@ namespace HallPassport.Server.Migrations
 
             modelBuilder.Entity("HallPassport.Server.Models.HallWeeklyClass", b =>
                 {
+                    b.HasOne("HallPassport.Server.Models.AppUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("HallPassport.Server.Models.Hall", "Hall")
                         .WithMany("WeeklyClasses")
                         .HasForeignKey("HallId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CreatedByUser");
 
                     b.Navigation("Hall");
                 });

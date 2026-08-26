@@ -1,3 +1,4 @@
+import { CurrentDateTime } from './CurrentDateTime';
 import { useAuth } from '../context/AuthContext';
 import { translateRole } from '../utils/labels';
 
@@ -23,6 +24,8 @@ export function SiteHeader({ onNavigate }: SiteHeaderProps) {
         >
           Паспорт на залите
         </a>
+
+        <CurrentDateTime />
 
         <nav className="site-nav" aria-label="Основна навигация">
           <a href="#home" onClick={(event) => handleClick('home', event)}>

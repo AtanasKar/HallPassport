@@ -89,6 +89,27 @@ a:hover {
   gap: 0.75rem;
 }
 
+.site-datetime {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+  color: #dce8f5;
+  min-width: 11rem;
+}
+
+.site-datetime-date {
+  font-size: 0.78rem;
+  text-transform: capitalize;
+}
+
+.site-datetime-time {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
 .site-auth-info {
   display: flex;
   flex-direction: column;
@@ -635,6 +656,15 @@ a:hover {
   border-color: #ffb74d;
 }
 
+.detail-status.status-temporarilyunavailable,
+.detail-status.status-blockedforadminevent,
+.detail-status.status-underrepair,
+.detail-status.status-technicalmalfunction {
+  color: #b71c1c;
+  background: #ffcdd2;
+  border-color: #e57373;
+}
+
 .detail-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -815,6 +845,193 @@ a:hover {
 
 .weekly-class.is-highlighted {
   background: #d7dbe2;
+}
+
+.weekly-class.is-restriction {
+  background: #ffe0b2;
+  color: #bf360c;
+  font-weight: 700;
+}
+
+.add-class-form {
+  margin: 1rem 0 1.5rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid #b8c4d4;
+  border-radius: 10px;
+  background: #eef2f7;
+}
+
+.add-class-form h4 {
+  margin: 0 0 0.4rem;
+  color: #0f2d52;
+}
+
+.add-class-note {
+  margin: 0 0 0.9rem;
+  color: #475569;
+  font-size: 0.9rem;
+}
+
+.add-class-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.add-class-form label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #334155;
+  font-weight: 600;
+}
+
+.add-class-form input,
+.add-class-form select {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+  font: inherit;
+  font-weight: 500;
+  background: #fff;
+}
+
+.btn-blue {
+  background: #0f2d52;
+  color: #fff;
+  border: 1px solid #0f2d52;
+}
+
+.btn-blue:hover:not(:disabled) {
+  background: #1a3f6b;
+  border-color: #1a3f6b;
+}
+
+.btn-blue:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.weekly-class {
+  position: relative;
+}
+
+.weekly-class-label {
+  display: block;
+  padding-right: 0.9rem;
+}
+
+.weekly-class-remove {
+  position: absolute;
+  top: 0.1rem;
+  right: 0.15rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: none;
+  border-radius: 3px;
+  background: #c62828;
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.weekly-class-remove:hover:not(:disabled) {
+  background: #b71c1c;
+}
+
+.weekly-class-remove:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.message.success {
+  color: #1b5e20;
+}
+
+.restrict-hall-form {
+  margin: 1rem 0 1.5rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid #b8c4d4;
+  border-radius: 10px;
+  background: #eef2f7;
+}
+
+.restrict-hall-form h4 {
+  margin: 0 0 0.4rem;
+  color: #0f2d52;
+}
+
+.restrict-hall-note {
+  margin: 0 0 0.9rem;
+  color: #475569;
+  font-size: 0.9rem;
+}
+
+.restrict-mode-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.restrict-mode-tab {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f2d52;
+  padding: 0.4rem 0.75rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.restrict-mode-tab.is-active {
+  background: #0f2d52;
+  border-color: #0f2d52;
+  color: #fff;
+}
+
+.restrict-reason {
+  grid-column: 1 / -1;
+}
+
+.restriction-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.restriction-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #c5d0dc;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.restriction-remove {
+  border: 1px solid #c62828;
+  border-radius: 6px;
+  background: #c62828;
+  color: #fff;
+  padding: 0.3rem 0.55rem;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.restriction-remove:hover {
+  background: #b71c1c;
 }
 
 /* Campus map */
@@ -1023,6 +1240,14 @@ a:hover {
 .floor-room.status-undermaintenance {
   background: #ffe0b2;
   color: #e65100;
+}
+
+.floor-room.status-temporarilyunavailable,
+.floor-room.status-blockedforadminevent,
+.floor-room.status-underrepair,
+.floor-room.status-technicalmalfunction {
+  background: #ffcdd2;
+  color: #b71c1c;
 }
 
 .building-rooms h2 {
@@ -1234,6 +1459,10 @@ a:hover {
   }
 
   .hall-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .add-class-grid {
     grid-template-columns: 1fr;
   }
 

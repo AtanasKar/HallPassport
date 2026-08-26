@@ -138,6 +138,7 @@ export interface WeeklyClassEntry {
   studentGroup?: string;
   teacher?: string;
   isHighlighted: boolean;
+  createdByUserId?: number | null;
 }
 
 export interface AccessRightEntry {
