@@ -18,7 +18,9 @@ var connectionString = builder.Configuration.GetConnectionString("HallPassportDb
 builder.Services.AddDbContext<HallPassportDbContext>(options =>
     options.UseMySQL(connectionString));
 
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
 builder.Services.AddSingleton<AuthService>();
+builder.Services.AddScoped<EmailService>();
 
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "HallPassportDevSecretKey_ChangeInProduction!";
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "HallPassport";
@@ -294,7 +296,8 @@ api.MapPost("/halls/{id:int}/weekly-classes", async (
     int id,
     AddWeeklyClassRequest request,
     HallPassportDbContext db,
-    ClaimsPrincipal principal) =>
+    ClaimsPrincipal principal,
+    EmailService emailService) =>
 {
     var hall = await db.Halls.FirstOrDefaultAsync(h => h.Id == id);
     if (hall is null)
@@ -355,6 +358,21 @@ api.MapPost("/halls/{id:int}/weekly-classes", async (
     db.HallWeeklyClasses.Add(entry);
     await db.SaveChangesAsync();
 
+    var hallLabel = FormatHallLabel(hall);
+    var whenLabel = FormatClassWhen(entry.DayOfWeek, entry.StartTime, entry.EndTime);
+    var activity = string.IsNullOrWhiteSpace(entry.ActivityType) ? "" : $" ({entry.ActivityType})";
+    var groupLabel = entry.StudentGroup ?? "6а и 6б";
+    await emailService.NotifyStudentGroupsAsync(
+        ResolveNotifiedGroups(entry.StudentGroup),
+        $"Ново занятие: {entry.Subject}{activity}",
+        $"Добавено е ново занятие в разписанието.\n\n" +
+        $"Занятие: {entry.Subject}{activity}\n" +
+        $"Зала: {hallLabel}\n" +
+        $"Време: {whenLabel}\n" +
+        $"Група: {groupLabel}\n" +
+        $"Преподавател: {entry.Teacher ?? "—"}\n\n" +
+        $"Това е автоматично съобщение от системата „Паспорт на залите“.");
+
     return Results.Created($"/api/halls/{id}/weekly-classes/{entry.Id}", new
     {
         entry.Id,
@@ -369,13 +387,17 @@ api.MapPost("/halls/{id:int}/weekly-classes", async (
         entry.CreatedByUserId,
     });
 }).RequireAuthorization(policy =>
-    policy.RequireRole(nameof(UserRole.Teacher), nameof(UserRole.Administrator)));
+    policy.RequireRole(
+        nameof(UserRole.Teacher),
+        nameof(UserRole.BuildingManager),
+        nameof(UserRole.Administrator)));
 
 api.MapDelete("/halls/{hallId:int}/weekly-classes/{classId:int}", async (
     int hallId,
     int classId,
     HallPassportDbContext db,
-    ClaimsPrincipal principal) =>
+    ClaimsPrincipal principal,
+    EmailService emailService) =>
 {
     var userIdClaim = principal.FindFirstValue(ClaimTypes.NameIdentifier);
     if (!int.TryParse(userIdClaim, out var userId))
@@ -386,20 +408,67 @@ api.MapDelete("/halls/{hallId:int}/weekly-classes/{classId:int}", async (
         return Results.NotFound(new { message = "Занятието не е намерено." });
 
     var isAdmin = principal.IsInRole(nameof(UserRole.Administrator));
-    if (!isAdmin && (entry.CreatedByUserId is null || entry.CreatedByUserId != userId))
+    var isManager = principal.IsInRole(nameof(UserRole.BuildingManager));
+    var cancelledByStaff = isAdmin || isManager;
+    if (!cancelledByStaff && (entry.CreatedByUserId is null || entry.CreatedByUserId != userId))
         return Results.Forbid();
+
+    var hall = await db.Halls.AsNoTracking().FirstOrDefaultAsync(h => h.Id == hallId);
+    var hallLabel = hall is null ? $"зала #{hallId}" : FormatHallLabel(hall);
+    var whenLabel = FormatClassWhen(entry.DayOfWeek, entry.StartTime, entry.EndTime);
+    var activity = string.IsNullOrWhiteSpace(entry.ActivityType) ? "" : $" ({entry.ActivityType})";
+    var groupLabel = entry.StudentGroup ?? "6а и 6б";
+    var subjectName = entry.Subject;
+    var notifiedGroups = ResolveNotifiedGroups(entry.StudentGroup);
+    var createdByUserId = entry.CreatedByUserId;
+    var cancelledBy =
+        principal.FindFirstValue(ClaimTypes.GivenName)
+        ?? principal.FindFirstValue(ClaimTypes.Name)
+        ?? (isAdmin ? "Администратор" : isManager ? "Управител" : "Преподавател");
 
     db.HallWeeklyClasses.Remove(entry);
     await db.SaveChangesAsync();
+
+    var studentBody =
+        $"Премахнато е занятие от разписанието.\n\n" +
+        $"Занятие: {subjectName}{activity}\n" +
+        $"Зала: {hallLabel}\n" +
+        $"Време: {whenLabel}\n" +
+        $"Група: {groupLabel}\n\n" +
+        $"Това е автоматично съобщение от системата „Паспорт на залите“.";
+
+    await emailService.NotifyStudentGroupsAsync(
+        notifiedGroups,
+        $"Отменено занятие: {subjectName}{activity}",
+        studentBody);
+
+    // When manager/admin cancels a class, also notify the teacher who created it.
+    if (cancelledByStaff && createdByUserId is int teacherId && teacherId != userId)
+    {
+        await emailService.NotifyUserByIdAsync(
+            teacherId,
+            $"Отменено занятие: {subjectName}{activity}",
+            $"Занятие, което сте добавили, беше отменено от {cancelledBy}.\n\n" +
+            $"Занятие: {subjectName}{activity}\n" +
+            $"Зала: {hallLabel}\n" +
+            $"Време: {whenLabel}\n" +
+            $"Група: {groupLabel}\n\n" +
+            $"Това е автоматично съобщение от системата „Паспорт на залите“.");
+    }
+
     return Results.NoContent();
 }).RequireAuthorization(policy =>
-    policy.RequireRole(nameof(UserRole.Teacher), nameof(UserRole.Administrator)));
+    policy.RequireRole(
+        nameof(UserRole.Teacher),
+        nameof(UserRole.BuildingManager),
+        nameof(UserRole.Administrator)));
 
 api.MapPost("/halls/{id:int}/restrictions", async (
     int id,
     AddRestrictionRequest request,
     HallPassportDbContext db,
-    ClaimsPrincipal principal) =>
+    ClaimsPrincipal principal,
+    EmailService emailService) =>
 {
     var hall = await db.Halls
         .Include(h => h.StatusRestrictions)
@@ -470,6 +539,50 @@ api.MapPost("/halls/{id:int}/restrictions", async (
     hall.LastModifiedBy = createdBy;
     await db.SaveChangesAsync();
 
+    var weeklyClasses = await db.HallWeeklyClasses
+        .AsNoTracking()
+        .Where(c => c.HallId == id)
+        .ToListAsync();
+    var affected = FindClassesOverlappingRestriction(weeklyClasses, startDate, endDate);
+
+    if (affected.Count > 0)
+    {
+        var hallLabel = FormatHallLabel(hall);
+        var restrictionWhen = $"{startDate:dd.MM.yyyy HH:mm} – {endDate:dd.MM.yyyy HH:mm}";
+        var classLines = string.Join(
+            "\n",
+            affected.Select(c =>
+            {
+                var activity = string.IsNullOrWhiteSpace(c.ActivityType) ? "" : $" ({c.ActivityType})";
+                var group = c.StudentGroup ?? "6а и 6б";
+                return $"- {c.Subject}{activity}, {FormatClassWhen(c.DayOfWeek, c.StartTime, c.EndTime)}, група {group}";
+            }));
+
+        var mailSubject = $"Зала недостъпна: {hallLabel}";
+        var mailBody =
+            $"Залата е маркирана като временно недостъпна (профилактика / забрана) в период, " +
+            $"който се застъпва със занятия от седмичното разписание.\n\n" +
+            $"Зала: {hallLabel}\n" +
+            $"Период на ограничението: {restrictionWhen}\n" +
+            $"Причина: {restriction.Reason}\n" +
+            $"Въведено от: {createdBy}\n\n" +
+            $"Засегнати занятия:\n{classLines}\n\n" +
+            $"Това е автоматично съобщение от системата „Паспорт на залите“.";
+
+        var groups = affected
+            .SelectMany(c => ResolveNotifiedGroups(c.StudentGroup))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var teacherIds = affected
+            .Where(c => c.CreatedByUserId is not null)
+            .Select(c => c.CreatedByUserId!.Value)
+            .Distinct()
+            .ToList();
+
+        await emailService.NotifyStudentsAndUsersAsync(groups, teacherIds, mailSubject, mailBody);
+    }
+
     return Results.Created($"/api/halls/{id}/restrictions/{restriction.Id}", new
     {
         restriction.Id,
@@ -519,6 +632,67 @@ app.MapDefaultEndpoints();
 app.UseFileServer();
 
 app.Run();
+
+static IReadOnlyList<string> ResolveNotifiedGroups(string? studentGroup) =>
+    string.IsNullOrWhiteSpace(studentGroup) ? ["6а", "6б"] : [studentGroup.Trim()];
+
+static List<HallWeeklyClass> FindClassesOverlappingRestriction(
+    IEnumerable<HallWeeklyClass> classes,
+    DateTime restrictionStart,
+    DateTime restrictionEnd)
+{
+    var affected = new Dictionary<int, HallWeeklyClass>();
+    var cursor = restrictionStart.Date;
+    var last = restrictionEnd.Date;
+
+    while (cursor <= last)
+    {
+        if (cursor.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+        {
+            var isFirst = cursor == restrictionStart.Date;
+            var isLast = cursor == restrictionEnd.Date;
+            var windowStart = isFirst ? restrictionStart.TimeOfDay : TimeSpan.Zero;
+            var windowEnd = isLast ? restrictionEnd.TimeOfDay : new TimeSpan(23, 59, 59);
+
+            if (windowEnd > windowStart)
+            {
+                foreach (var entry in classes.Where(c => c.DayOfWeek == cursor.DayOfWeek))
+                {
+                    if (entry.StartTime < windowEnd && entry.EndTime > windowStart)
+                        affected[entry.Id] = entry;
+                }
+            }
+        }
+
+        cursor = cursor.AddDays(1);
+    }
+
+    return affected.Values.ToList();
+}
+
+static string FormatHallLabel(Hall hall)
+{
+    var room = string.IsNullOrWhiteSpace(hall.RoomNumber) ? hall.Name : hall.RoomNumber;
+    return string.IsNullOrWhiteSpace(hall.Building) ? room : $"{hall.Building}, {room}";
+}
+
+static string FormatClassWhen(DayOfWeek day, TimeSpan start, TimeSpan end)
+{
+    var dayBg = day switch
+    {
+        DayOfWeek.Monday => "понеделник",
+        DayOfWeek.Tuesday => "вторник",
+        DayOfWeek.Wednesday => "сряда",
+        DayOfWeek.Thursday => "четвъртък",
+        DayOfWeek.Friday => "петък",
+        DayOfWeek.Saturday => "събота",
+        _ => "неделя",
+    };
+    return $"{dayBg} {FormatClock(start)}–{FormatClock(end)}";
+}
+
+static string FormatClock(TimeSpan time) =>
+    $"{(int)time.TotalHours:D2}:{time.Minutes:D2}";
 
 record LoginRequest(string Username, string Password);
 

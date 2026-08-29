@@ -209,15 +209,16 @@ public static class SampleHalls
 
     static void SeedAuthUsers(HallPassportDbContext db, AuthService authService)
     {
-        var demoUsers = new[]
+        var demoUsers = new (string Username, string FullName, UserRole Role, string Department, string? StudentGroup)[]
         {
-            ("admin", "Администратор Система", UserRole.Administrator, "Администрация"),
-            ("manager", "Управител на сградата", UserRole.BuildingManager, "Сграден фонд"),
-            ("teacher", "Преподавател Демо", UserRole.Teacher, "Факултет по информатика"),
-            ("student", "Студент Демо", UserRole.Student, "Факултет по информатика"),
+            ("admin", "Администратор Система", UserRole.Administrator, "Администрация", null),
+            ("manager", "Управител на сградата", UserRole.BuildingManager, "Сграден фонд", null),
+            ("teacher", "Преподавател Демо", UserRole.Teacher, "Факултет по информатика", null),
+            ("student", "Студент Демо 6а", UserRole.Student, "Факултет по информатика", "6а"),
+            ("student6b", "Студент Демо 6б", UserRole.Student, "Факултет по информатика", "6б"),
         };
 
-        foreach (var (username, fullName, role, department) in demoUsers)
+        foreach (var (username, fullName, role, department, studentGroup) in demoUsers)
         {
             var user = db.AppUsers.FirstOrDefault(u => u.Username == username);
             if (user is null)
@@ -229,19 +230,21 @@ public static class SampleHalls
                     Role = role,
                     Department = department,
                     Email = $"{username}@university.bg",
+                    StudentGroup = studentGroup,
                 };
                 user.PasswordHash = authService.HashPassword(user, $"{username}123");
                 db.AppUsers.Add(user);
                 continue;
             }
 
+            user.FullName = fullName;
+            user.Role = role;
+            user.Department = department;
+            user.StudentGroup = studentGroup;
+            if (string.IsNullOrWhiteSpace(user.Email))
+                user.Email = $"{username}@university.bg";
             if (string.IsNullOrWhiteSpace(user.PasswordHash))
-            {
-                user.FullName = fullName;
-                user.Role = role;
-                user.Department = department;
                 user.PasswordHash = authService.HashPassword(user, $"{username}123");
-            }
         }
 
         var legacyAdmin = db.AppUsers.FirstOrDefault(u => u.FullName == "Admin" && string.IsNullOrEmpty(u.Username));

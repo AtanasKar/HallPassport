@@ -52,6 +52,10 @@ namespace HallPassport.Server.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("varchar(40)");
 
+                    b.Property<string>("StudentGroup")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(100)

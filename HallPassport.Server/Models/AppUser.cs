@@ -16,6 +16,9 @@ public class AppUser
     public string? Phone { get; set; }
     public string? Department { get; set; }
 
+    /// <summary>Academic group for students only (e.g. 6а / 6б).</summary>
+    public string? StudentGroup { get; set; }
+
     public List<HallAccessRight> AccessRights { get; set; } = [];
     public List<HallAuthorizedUserGroup> AuthorizedGroups { get; set; } = [];
 }

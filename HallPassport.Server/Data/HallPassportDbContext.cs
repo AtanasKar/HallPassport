@@ -147,6 +147,7 @@ public class HallPassportDbContext : DbContext
             entity.Property(e => e.Email).HasMaxLength(200);
             entity.Property(e => e.Phone).HasMaxLength(50);
             entity.Property(e => e.Department).HasMaxLength(200);
+            entity.Property(e => e.StudentGroup).HasMaxLength(50);
         });
 
         modelBuilder.Entity<UserGroup>(entity =>
